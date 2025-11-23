@@ -3,7 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    
+    <!-- SEO & Metadata -->
     <title>Gemini Pop: Cosmic Match</title>
+    <meta name="description" content="Play Gemini Pop, a cosmic Match-3 puzzle game. Match blocks, earn high scores, and get unique AI-generated ranks!" />
+    <meta name="keywords" content="match 3, puzzle game, casual game, ai game, gemini api, web game" />
+    <meta name="author" content="Gemini Pop Team" />
+    <meta name="theme-color" content="#111827" />
+
+    <!-- Open Graph / Facebook / Discord -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gemini-pop.app/" />
+    <meta property="og:title" content="Gemini Pop: Cosmic Match" />
+    <meta property="og:description" content="Can you beat my high score? Play the most vibrant Match-3 game on the web." />
+    <meta property="og:image" content="https://aistudiocdn.com/images/gemini-pop-og.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://gemini-pop.app/" />
+    <meta property="twitter:title" content="Gemini Pop: Cosmic Match" />
+    <meta property="twitter:description" content="Can you beat my high score? Play the most vibrant Match-3 game on the web." />
+    <meta property="twitter:image" content="https://aistudiocdn.com/images/gemini-pop-og.png" />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="https://aistudiocdn.com/icons/icon-192x192.png" />
+
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
       /* Custom animations that Tailwind utilities can't easily cover for game feel */
@@ -30,6 +55,13 @@
       .animate-fall {
         animation: fall 0.4s ease-out;
       }
+      .animate-fade-in {
+        animation: fadeIn 0.5s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
     </style>
   <script type="importmap">
 {
@@ -46,6 +78,15 @@
 </head>
   <body class="bg-gray-900 text-white select-none touch-manipulation overflow-hidden">
     <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('SW registered'))
+            .catch(err => console.log('SW registration failed', err));
+        });
+      }
+    </script>
   <script type="module" src="/index.tsx"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, Share2, Sparkles, Loader2 } from 'lucide-react';
+import { RotateCcw, Share2, Sparkles, Loader2, Copy } from 'lucide-react';
 import { generateGameRank } from '../services/geminiService';
 import { AIRank } from '../types';
 
@@ -12,6 +12,7 @@ interface GameOverModalProps {
 const GameOverModal: React.FC<GameOverModalProps> = ({ score, maxCombo, onRestart }) => {
   const [aiRank, setAiRank] = useState<AIRank | null>(null);
   const [loading, setLoading] = useState(true);
+  const [shareText, setShareText] = useState("Share Score");
 
   useEffect(() => {
     let mounted = true;
@@ -30,6 +31,35 @@ const GameOverModal: React.FC<GameOverModalProps> = ({ score, maxCombo, onRestar
 
     return () => { mounted = false; };
   }, [score, maxCombo]);
+
+  const handleShare = async () => {
+    const title = "Gemini Pop: Cosmic Match";
+    const text = `I just scored ${score.toLocaleString()} points with a x${maxCombo} max combo in Gemini Pop! My Rank: ${aiRank?.title || 'Cosmic Rookie'}. Can you beat me?`;
+    const url = window.location.href;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title,
+          text,
+          url,
+        });
+        setShareText("Shared!");
+      } catch (err) {
+        console.log('Error sharing:', err);
+      }
+    } else {
+      // Fallback to clipboard
+      try {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setShareText("Copied!");
+      } catch (err) {
+        setShareText("Failed");
+      }
+    }
+    
+    setTimeout(() => setShareText("Share Score"), 2000);
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
@@ -75,15 +105,19 @@ const GameOverModal: React.FC<GameOverModalProps> = ({ score, maxCombo, onRestar
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button 
               onClick={onRestart}
-              className="col-span-2 flex items-center justify-center gap-2 w-full py-4 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-xl font-bold shadow-lg shadow-indigo-500/30 transition-transform active:scale-95"
+              className="flex items-center justify-center gap-2 w-full py-3 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-xl font-bold shadow-lg shadow-indigo-500/30 transition-transform active:scale-95"
             >
               <RotateCcw size={20} /> Play Again
             </button>
             
-            {/* Future Sharing Feature Placeholder */}
-            {/* <button className="flex items-center justify-center gap-2 w-full py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-bold text-sm transition-colors">
-              <Share2 size={16} /> Share
-            </button> */}
+            <button 
+              onClick={handleShare}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 w-full py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-bold text-sm transition-colors active:scale-95 disabled:opacity-50"
+            >
+              {shareText === 'Copied!' ? <Copy size={16} /> : <Share2 size={16} />} 
+              {shareText}
+            </button>
           </div>
         </div>
       </div>

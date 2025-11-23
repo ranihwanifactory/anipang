@@ -6,8 +6,14 @@ import { createBoard, isValidMove, swapCandies, findMatches, clearMatches, apply
 import Block from './components/Block';
 import GameUI from './components/GameUI';
 import GameOverModal from './components/GameOverModal';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX, Download } from 'lucide-react';
 import { initAudio, playSoundEffect } from './services/audioService';
+
+// Interface for the BeforeInstallPromptEvent
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 // Main App Component
 const App: React.FC = () => {
@@ -20,6 +26,7 @@ const App: React.FC = () => {
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   // Ref to track muted state inside closures (like processBoard recursion)
   const mutedRef = useRef(false);
@@ -33,11 +40,31 @@ const App: React.FC = () => {
     playSoundEffect(type, comboMultiplier);
   };
 
-  // Initialization
+  // Initialization & Install Prompt Listener
   useEffect(() => {
     startNewGame();
+    
+    const handleInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+    }
+  };
 
   // Play Game Over sound when state changes
   useEffect(() => {
@@ -196,9 +223,19 @@ const App: React.FC = () => {
             <h1 className="text-2xl font-black italic tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-pink-500 to-violet-500">
                 GEMINI POP
             </h1>
-            <button onClick={() => setMuted(!muted)} className="p-2 rounded-full bg-gray-800 text-gray-400 hover:text-white transition-colors border border-gray-700">
-                {muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}
-            </button>
+            <div className="flex gap-2">
+              {deferredPrompt && (
+                <button 
+                  onClick={handleInstallClick}
+                  className="flex items-center gap-1 px-3 py-1 bg-indigo-600 hover:bg-indigo-500 rounded-full text-xs font-bold animate-pulse"
+                >
+                  <Download size={14} /> Install
+                </button>
+              )}
+              <button onClick={() => setMuted(!muted)} className="p-2 rounded-full bg-gray-800 text-gray-400 hover:text-white transition-colors border border-gray-700">
+                  {muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}
+              </button>
+            </div>
         </div>
 
         {/* HUD */}
